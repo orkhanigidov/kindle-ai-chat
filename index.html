@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Kindle AI Chat</title>
+    <style>
+        :root {
+            --ff: Bookerly, serif;
+            --fs: 22px;
+        }
+
+        * {
+            -webkit-box-sizing: border-box;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /*
+          740px avoids permanent scrollbar overlay on Kindle PW2.
+          Viewport = physical pixel width (~768px), <meta viewport> ignored.
+          Font px maps 1:1 to screen px at 212ppi.
+        */
+        body {
+            width: 740px;
+            margin: 0 auto;
+            background: #fff;
+            color: #111;
+            font-family: var(--ff);
+            font-size: var(--fs);
+            line-height: 1.65;
+            padding-bottom: 40px;
+        }
+
+        /* ── Page header ──────────────────── */
+        .page-header {
+            border-bottom: 2px solid #ccc;
+            padding: 18px 16px 14px 16px;
+        }
+
+        .page-header h1 {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 26px;
+            font-weight: bold;
+            color: #111;
+        }
+
+        .page-header p {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 15px;
+            color: #888;
+            margin-top: 3px;
+        }
+
+        /* ── Settings toggle ──────────────── */
+        .toggle-btn {
+            display: block;
+            width: 100%;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 17px;
+            font-weight: bold;
+            color: #444;
+            background: #f5f5f5;
+            border: none;
+            border-bottom: 1px solid #ddd;
+            padding: 16px 16px;
+            min-height: 54px;
+            text-align: left;
+            cursor: pointer;
+            letter-spacing: 0.03em;
+        }
+
+        /* ── Settings panel ───────────────── */
+        .settings-panel {
+            border-bottom: 2px solid #ccc;
+            padding: 18px 16px 22px 16px;
+            background: #fafafa;
+        }
+
+        /* ── Form fields ──────────────────── */
+        .field {
+            margin-bottom: 20px;
+        }
+
+        .field label {
+            display: block;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: #777;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        select {
+            display: block;
+            width: 100%;
+            font-family: var(--ff);
+            font-size: var(--fs);
+            padding: 11px 12px;
+            border: 1px solid #bbb;
+            background: #fff;
+            color: #111;
+            min-height: 54px;
+            -webkit-appearance: none;
+            border-radius: 0;
+            outline: none;
+        }
+
+        textarea {
+            display: block;
+            width: 100%;
+            font-family: var(--ff);
+            font-size: var(--fs);
+            padding: 11px 12px;
+            border: 1px solid #bbb;
+            background: #fff;
+            color: #111;
+            min-height: 130px;
+            resize: vertical;
+            line-height: 1.65;
+            -webkit-appearance: none;
+            border-radius: 0;
+            outline: none;
+        }
+
+        input[type="range"] {
+            display: block;
+            width: 100%;
+            margin-top: 8px;
+            height: 32px;
+        }
+
+        /* ── Checkboxes ───────────────────── */
+        .check-row {
+            display: block;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 17px;
+            color: #444;
+            padding: 8px 0;
+            min-height: 48px;
+            line-height: 1.5;
+        }
+
+        .check-row input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            margin-right: 9px;
+            vertical-align: middle;
+        }
+
+        /* ── Section divider ──────────────── */
+        .sep {
+            border: none;
+            border-top: 1px solid #e0e0e0;
+            margin: 20px 0;
+        }
+
+        /* ── Font preview ─────────────────── */
+        .font-preview {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            background: #fff;
+            color: #666;
+            line-height: 1.65;
+        }
+
+        /* ── Model status ─────────────────── */
+        .model-msg {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 14px;
+            color: #888;
+            margin-top: 6px;
+            min-height: 18px;
+        }
+
+        .model-msg.ok {
+            color: #3a7a3a;
+        }
+
+        .model-msg.err {
+            color: #b00;
+            font-weight: bold;
+        }
+
+        /* ── Buttons ──────────────────────── */
+        /*
+          Min 54px height for reliable tap at 212ppi.
+          Light background, grey border — no dark fills.
+        */
+        button {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 17px;
+            font-weight: bold;
+            padding: 13px 18px;
+            margin: 0 8px 8px 0;
+            border: 1px solid #aaa;
+            background: #f0f0f0;
+            color: #222;
+            min-height: 54px;
+            min-width: 88px;
+            -webkit-appearance: none;
+            border-radius: 0;
+            cursor: pointer;
+            display: inline-block;
+            vertical-align: top;
+            text-align: center;
+        }
+
+        button.btn-send {
+            background: #e8e8e8;
+            border: 2px solid #666;
+            color: #111;
+            font-size: 19px;
+            padding: 13px 28px;
+            min-height: 58px;
+        }
+
+        button.btn-light {
+            border-color: #ccc;
+            color: #666;
+            font-weight: normal;
+            background: #fafafa;
+        }
+
+        button[disabled] {
+            border-color: #ddd;
+            color: #ccc;
+            background: #fafafa;
+        }
+
+        .btn-row {
+            margin-top: 10px;
+        }
+
+        /* ── Chat ─────────────────────────── */
+        .chat-area {
+            display: block;
+        }
+
+        .chat-empty {
+            padding: 30px 16px;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 16px;
+            color: #ccc;
+            text-align: center;
+        }
+
+        .bubble {
+            padding: 14px 16px;
+            border-bottom: 1px solid #ebebeb;
+        }
+
+        .bubble.user {
+            background: #f7f7f7;
+        }
+
+        .bubble.model {
+            background: #fff;
+        }
+
+        .bubble-who {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #bbb;
+            margin-bottom: 7px;
+        }
+
+        .bubble.model .bubble-who {
+            color: #888;
+        }
+
+        .bubble-text {
+            font-family: var(--ff);
+            font-size: var(--fs);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            line-height: 1.8;
+            color: #111;
+        }
+
+        /* ── Input area ───────────────────── */
+        .input-area {
+            padding: 16px 16px 20px 16px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .hint {
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 13px;
+            color: #ccc;
+            margin: 6px 0 10px 0;
+        }
+
+        /* ── Status footer ────────────────── */
+        .status-bar {
+            padding: 11px 16px;
+            background: #f9f9f9;
+            border-top: 1px solid #ddd;
+            font-family: Helvetica, Arial, sans-serif;
+            font-size: 13px;
+            color: #888;
+        }
+
+        .status-main {
+            display: block;
+        }
+
+        .status-meta {
+            display: block;
+            font-size: 12px;
+            color: #bbb;
+            margin-top: 3px;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="page-header">
+    <h1>Kindle AI Chat</h1>
+</div>
+
+<!-- Settings toggle button -->
+<button class="toggle-btn" onclick="toggleSettings()">
+    Settings <span id="settingsArrow">&#9660;</span>
+</button>
+
+<!-- Settings panel -->
+<div id="settingsPanel" style="display:none;">
+    <div class="settings-panel">
+
+        <div class="field">
+            <label for="apiKey">OpenRouter API Key</label>
+            <input id="apiKey" placeholder="sk-or-..." type="password"/>
+        </div>
+
+        <div class="check-row">
+            <input checked="checked" id="rememberKey" type="checkbox"/>
+            <label for="rememberKey" style="display:inline;">Remember key</label>
+        </div>
+        <div class="check-row">
+            <input id="showKey" type="checkbox"/>
+            <label for="showKey" style="display:inline;">Show key</label>
+        </div>
+
+        <hr class="sep">
+
+        <div class="field">
+            <label for="modelSelect">Model</label>
+            <select id="modelSelect">
+                <option value="">-- tap Load Free Models --</option>
+            </select>
+            <div class="model-msg" id="modelMsg">Enter your API key and tap Load Free Models.</div>
+        </div>
+        <div class="btn-row">
+            <button onclick="loadFreeModels()">Load Free Models</button>
+        </div>
+
+        <hr class="sep">
+
+        <div class="field">
+            <label for="fontFamily">Font</label>
+            <select id="fontFamily">
+                <option value="Amazon Ember, sans-serif">Amazon Ember</option>
+                <option value="Baskerville, serif">Baskerville</option>
+                <option selected="selected" value="Bookerly, serif">Bookerly</option>
+                <option value="Caecilia, serif">Caecilia</option>
+                <option value="Caecilia Condensed, serif">Caecilia Condensed</option>
+                <option value="Futura, sans-serif">Futura</option>
+                <option value="Helvetica, sans-serif">Helvetica</option>
+                <option value="OpenDyslexic, sans-serif">OpenDyslexic</option>
+                <option value="Palatino, serif">Palatino</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label>Font Size &mdash; <span id="fontSizeLabel">22px</span></label>
+            <input id="fontSize" max="36" min="15" step="1" type="range" value="22"/>
+        </div>
+
+        <div class="font-preview" id="fontPreview">
+            The quick brown fox jumps over the lazy dog.
+        </div>
+
+        <hr class="sep">
+
+        <div class="field">
+            <label for="systemPrompt">System Prompt (optional)</label>
+            <input id="systemPrompt" placeholder="e.g. Reply concisely in plain text." type="text"/>
+        </div>
+
+        <div class="field">
+            <label for="maxTokens">Max Tokens</label>
+            <select id="maxTokens">
+                <option value="600">600 &mdash; short</option>
+                <option selected="selected" value="1200">1200 &mdash; normal</option>
+                <option value="2400">2400 &mdash; long</option>
+                <option value="4096">4096 &mdash; max</option>
+            </select>
+        </div>
+
+        <div class="btn-row">
+            <button onclick="saveSettings()">Save</button>
+            <button class="btn-light" onclick="forgetKey()">Forget Key</button>
+        </div>
+
+    </div>
+</div>
+
+<!-- Chat log -->
+<div class="chat-area" id="chatArea">
+    <div class="chat-empty" id="chatEmpty">No messages yet.</div>
+</div>
+
+<!-- Input -->
+<div class="input-area">
+    <div class="field" style="margin-bottom:0;">
+        <textarea id="question" placeholder="Type your message..."></textarea>
+    </div>
+    <div class="hint" id="draftHint">Draft: empty</div>
+    <div class="btn-row">
+        <button class="btn-send" id="askBtn" onclick="sendMessage()">Send</button>
+        <button disabled="disabled" id="stopBtn" onclick="stopRequest()">Stop</button>
+        <button class="btn-light" onclick="clearChat()">New Chat</button>
+    </div>
+</div>
+
+<!-- Status bar — normal flow, position:fixed broken on Kindle PW2 -->
+<div class="status-bar">
+    <span class="status-main" id="statusText">Ready.</span>
+    <span class="status-meta" id="statusMeta">No model &middot; Turns: 0</span>
+</div>
+
+<script>
+    /* ── Storage keys ──────────────────── */
+    var SK = {
+        API: "or_api",
+        REM: "or_rem",
+        MODEL: "or_model",
+        FONT: "or_font",
+        SIZE: "or_size",
+        SYS: "or_sys",
+        MAX: "or_max",
+        DRAFT: "or_draft",
+        PANEL: "or_panel"
+    };
+
+    /* ── API endpoints ─────────────────── */
+    var OR_BASE = "https://openrouter.ai/api/v1";
+    var OR_CHAT = OR_BASE + "/chat/completions";
+    var OR_MODELS = OR_BASE + "/models";
+
+    /* ── State ─────────────────────────── */
+    var chatHistory = [];
+    var currentXhr = null;
+    var currentTimer = null;
+    var isSending = false;
+    var panelOpen = false;
+
+    /* ══════════════════════════════════════
+       INIT
+    ══════════════════════════════════════ */
+    function init() {
+        loadSettings();
+        applyFont();
+        bindEvents();
+        restoreDraft();
+        updateDraftHint();
+        updateMeta();
+        setStatus("Ready.");
+        if (sget(SK.PANEL) === "1") {
+            toggleSettings();
+        }
+    }
+
+    function bindEvents() {
+        id("question").onkeyup = function () {
+            saveDraft();
+            updateDraftHint();
+        };
+        id("showKey").onclick = function () {
+            id("apiKey").type = id("showKey").checked ? "text" : "password";
+        };
+        id("fontSize").onchange = function () {
+            id("fontSizeLabel").innerHTML = id("fontSize").value + "px";
+            applyFont();
+        };
+        id("fontFamily").onchange = function () {
+            applyFont();
+        };
+        id("modelSelect").onchange = function () {
+            updateMeta();
+        };
+    }
+
+    /* ══════════════════════════════════════
+       SETTINGS PANEL TOGGLE
+    ══════════════════════════════════════ */
+    function toggleSettings() {
+        var panel = id("settingsPanel");
+        var arrow = id("settingsArrow");
+        if (panelOpen) {
+            panel.style.display = "none";
+            arrow.innerHTML = "&#9660;";
+            panelOpen = false;
+            sset(SK.PANEL, "0");
+        } else {
+            panel.style.display = "block";
+            arrow.innerHTML = "&#9650;";
+            panelOpen = true;
+            sset(SK.PANEL, "1");
+        }
+    }
+
+    function openSettings() {
+        if (!panelOpen) {
+            toggleSettings();
+        }
+    }
+
+    /* ══════════════════════════════════════
+       FONT
+    ══════════════════════════════════════ */
+    function applyFont() {
+        var fam = id("fontFamily").value;
+        var size = id("fontSize").value + "px";
+        document.documentElement.style.setProperty("--ff", fam);
+        document.documentElement.style.setProperty("--fs", size);
+        id("fontPreview").style.fontFamily = fam;
+        id("fontPreview").style.fontSize = size;
+    }
+
+    /* ══════════════════════════════════════
+       SETTINGS SAVE / LOAD
+    ══════════════════════════════════════ */
+    function saveSettings() {
+        var remember = id("rememberKey").checked;
+        sset(SK.REM, remember ? "1" : "0");
+        if (remember) {
+            sset(SK.API, id("apiKey").value);
+        } else {
+            sdel(SK.API);
+        }
+        sset(SK.FONT, id("fontFamily").value);
+        sset(SK.SIZE, id("fontSize").value);
+        sset(SK.SYS, id("systemPrompt").value);
+        sset(SK.MAX, id("maxTokens").value);
+        sset(SK.MODEL, id("modelSelect").value);
+        applyFont();
+        updateMeta();
+        setStatus("Settings saved.");
+        if (panelOpen) {
+            toggleSettings();
+        }
+    }
+
+    function loadSettings() {
+        var rem = sget(SK.REM);
+        var api = sget(SK.API);
+        var fam = sget(SK.FONT);
+        var size = sget(SK.SIZE);
+        var sys = sget(SK.SYS);
+        var max = sget(SK.MAX);
+
+        id("rememberKey").checked = (rem !== "0");
+        if (api) {
+            id("apiKey").value = api;
+        }
+        if (sys) {
+            id("systemPrompt").value = sys;
+        }
+        if (max) {
+            id("maxTokens").value = max;
+        }
+        if (fam) {
+            id("fontFamily").value = fam;
+        } else {
+            id("fontFamily").value = "Bookerly, serif";
+        }
+        if (size) {
+            id("fontSize").value = size;
+            id("fontSizeLabel").innerHTML = size + "px";
+        }
+    }
+
+    function forgetKey() {
+        sdel(SK.API);
+        id("apiKey").value = "";
+        setStatus("API key removed.");
+    }
+
+    /* ══════════════════════════════════════
+       LOAD FREE MODELS
+    ══════════════════════════════════════ */
+    function loadFreeModels() {
+        var apiKey = trim(id("apiKey").value);
+        if (!apiKey) {
+            setModelMsg("API key missing.", false);
+            openSettings();
+            return;
+        }
+        setModelMsg("Loading...", null);
+        id("modelSelect").disabled = true;
+
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", OR_MODELS, true);
+        xhr.setRequestHeader("Authorization", "Bearer " + apiKey);
+
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) {
+                return;
+            }
+            id("modelSelect").disabled = false;
+            if (xhr.status === 200) {
+                try {
+                    var data = JSON.parse(xhr.responseText);
+                    buildModelList(data.data || []);
+                } catch (e) {
+                    setModelMsg("Parse error.", false);
+                }
+            } else if (xhr.status === 401 || xhr.status === 403) {
+                setModelMsg("Auth failed. Check API key.", false);
+            } else {
+                setModelMsg("Error: HTTP " + xhr.status, false);
+            }
+        };
+
+        try {
+            xhr.send(null);
+        } catch (e) {
+            id("modelSelect").disabled = false;
+            setModelMsg("Request failed.", false);
+        }
+    }
+
+    function buildModelList(models) {
+        var free = [];
+        var i, m, pp, pc;
+
+        for (i = 0; i < models.length; i++) {
+            m = models[i];
+            pp = m.pricing && m.pricing.prompt;
+            pc = m.pricing && m.pricing.completion;
+            /* free = both prompt and completion price are exactly zero */
+            if ((pp === "0" || pp === 0) && (pc === "0" || pc === 0)) {
+                if (!m.architecture ||
+                    !m.architecture.output_modalities ||
+                    arrHas(m.architecture.output_modalities, "text")) {
+                    free.push(m);
+                }
+            }
+        }
+
+        free.sort(function (a, b) {
+            var na = String(a.name || a.id).toLowerCase();
+            var nb = String(b.name || b.id).toLowerCase();
+            return na < nb ? -1 : na > nb ? 1 : 0;
+        });
+
+        var sel = id("modelSelect");
+        sel.innerHTML = "";
+
+        if (free.length === 0) {
+            var o = document.createElement("option");
+            o.value = "";
+            o.innerHTML = "No free models found";
+            sel.appendChild(o);
+            setModelMsg("No free models returned.", false);
+            return;
+        }
+
+        var j, opt, label;
+        for (j = 0; j < free.length; j++) {
+            opt = document.createElement("option");
+            opt.value = free[j].id;
+            label = free[j].name || free[j].id;
+            if (free[j].context_length) {
+                label += " [" + numShort(free[j].context_length) + "]";
+            }
+            opt.innerHTML = escHtml(label);
+            sel.appendChild(opt);
+        }
+
+        /* restore previously saved model */
+        var saved = sget(SK.MODEL);
+        if (saved) {
+            var k;
+            for (k = 0; k < sel.options.length; k++) {
+                if (sel.options[k].value === saved) {
+                    sel.selectedIndex = k;
+                    break;
+                }
+            }
+        }
+
+        setModelMsg(free.length + " free models loaded.", true);
+        updateMeta();
+        setStatus("Models loaded.");
+    }
+
+    /* ══════════════════════════════════════
+       SEND MESSAGE
+    ══════════════════════════════════════ */
+    function sendMessage() {
+        if (isSending) {
+            return;
+        }
+
+        var apiKey = trim(id("apiKey").value);
+        var question = trim(id("question").value);
+        var model = id("modelSelect").value;
+        var sys = trim(id("systemPrompt").value);
+        var maxTok = parseInt(id("maxTokens").value, 10) || 1200;
+
+        if (!apiKey) {
+            setStatus("API key missing — open Settings.");
+            openSettings();
+            return;
+        }
+        if (!model) {
+            setStatus("No model selected — load free models.");
+            openSettings();
+            return;
+        }
+        if (!question) {
+            setStatus("Please type a message.");
+            return;
+        }
+
+        chatHistory.push({role: "user", content: question});
+        appendBubble("user", question);
+        id("question").value = "";
+        sdel(SK.DRAFT);
+        updateDraftHint();
+        setBusy(true);
+        setStatus("Sending...");
+        updateMeta();
+
+        /* build full message history — system prompt first if set */
+        var messages = [];
+        if (sys) {
+            messages.push({role: "system", content: sys});
+        }
+        var i;
+        for (i = 0; i < chatHistory.length; i++) {
+            messages.push(chatHistory[i]);
+        }
+
+        var payload = {
+            model: model,
+            messages: messages,
+            max_tokens: maxTok,
+            temperature: 0.4
+        };
+
+        var xhr = new XMLHttpRequest();
+        currentXhr = xhr;
+
+        xhr.open("POST", OR_CHAT, true);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.setRequestHeader("Authorization", "Bearer " + apiKey);
+        xhr.setRequestHeader("HTTP-Referer", "file:///mnt/us/html/index.html");
+        xhr.setRequestHeader("X-Title", "Kindle AI Chat");
+
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) {
+                return;
+            }
+            clearTimer();
+            setBusy(false);
+            currentXhr = null;
+            if (xhr.status === 200) {
+                onSuccess(xhr.responseText);
+            } else {
+                onError(xhr.status);
+            }
+        };
+
+        /* 60s timeout — Kindle Wi-Fi can be slow */
+        currentTimer = setTimeout(function () {
+            if (currentXhr) {
+                try {
+                    currentXhr.abort();
+                } catch (e) {
+                }
+                currentXhr = null;
+                setBusy(false);
+                setStatus("Timed out. Try again.");
+            }
+        }, 60000);
+
+        try {
+            xhr.send(JSON.stringify(payload));
+        } catch (e) {
+            clearTimer();
+            setBusy(false);
+            currentXhr = null;
+            setStatus("Send error: " + String(e));
+        }
+    }
+
+    function onSuccess(raw) {
+        var data, text;
+        try {
+            data = JSON.parse(raw);
+        } catch (e) {
+            appendBubble("model", raw);
+            setStatus("Parse error.");
+            return;
+        }
+        try {
+            text = data.choices[0].message.content;
+        } catch (e) {
+            text = "";
+        }
+        if (!text) {
+            text = raw;
+        }
+        chatHistory.push({role: "assistant", content: text});
+        appendBubble("model", text);
+        setStatus("Done. Turn " + Math.floor(chatHistory.length / 2) + ".");
+        updateMeta();
+    }
+
+    function onError(status) {
+        var msg = "Error " + status;
+        if (status === 400) {
+            msg = "Bad request.";
+        }
+        if (status === 401 || status === 403) {
+            msg = "Auth failed. Check API key.";
+        }
+        if (status === 402) {
+            msg = "Payment required (model not free).";
+        }
+        if (status === 429) {
+            msg = "Rate limit. Wait and retry.";
+        }
+        if (status >= 500) {
+            msg = "Server error (" + status + ").";
+        }
+        chatHistory.pop();
+        removeLastBubble();
+        setStatus(msg);
+        updateMeta();
+    }
+
+    function stopRequest() {
+        if (!currentXhr) {
+            return;
+        }
+        try {
+            currentXhr.abort();
+        } catch (e) {
+        }
+        clearTimer();
+        currentXhr = null;
+        setBusy(false);
+        chatHistory.pop();
+        removeLastBubble();
+        setStatus("Stopped.");
+    }
+
+    function clearChat() {
+        chatHistory = [];
+        id("chatArea").innerHTML =
+            '<div class="chat-empty" id="chatEmpty">No messages yet.</div>';
+        setStatus("New chat.");
+        updateMeta();
+    }
+
+    /* ══════════════════════════════════════
+       DOM — BUBBLES
+    ══════════════════════════════════════ */
+    function appendBubble(role, text) {
+        var empty = id("chatEmpty");
+        if (empty) {
+            empty.parentNode.removeChild(empty);
+        }
+
+        var wrap = document.createElement("div");
+        wrap.className = "bubble " + role;
+
+        var who = document.createElement("div");
+        who.className = "bubble-who";
+        who.innerHTML = (role === "user") ? "YOU" : "AI";
+
+        var body = document.createElement("div");
+        body.className = "bubble-text";
+        body.innerHTML = escHtml(text);
+
+        wrap.appendChild(who);
+        wrap.appendChild(body);
+        id("chatArea").appendChild(wrap);
+        wrap.scrollIntoView(false);
+    }
+
+    function removeLastBubble() {
+        var area = id("chatArea");
+        if (area.children.length > 0) {
+            area.removeChild(area.children[area.children.length - 1]);
+        }
+        if (area.children.length === 0) {
+            var e = document.createElement("div");
+            e.className = "chat-empty";
+            e.id = "chatEmpty";
+            e.innerHTML = "No messages yet.";
+            area.appendChild(e);
+        }
+    }
+
+    /* ══════════════════════════════════════
+       UI HELPERS
+    ══════════════════════════════════════ */
+    function setBusy(b) {
+        isSending = b;
+        id("askBtn").disabled = b ? "disabled" : false;
+        id("stopBtn").disabled = b ? false : "disabled";
+    }
+
+    function setStatus(msg) {
+        id("statusText").innerHTML = escHtml(msg);
+    }
+
+    function updateMeta() {
+        var model = id("modelSelect").value || "No model";
+        var turns = Math.floor(chatHistory.length / 2);
+        id("statusMeta").innerHTML = escHtml(model) + " &middot; Turns: " + turns;
+    }
+
+    function setModelMsg(msg, ok) {
+        var el = id("modelMsg");
+        el.innerHTML = escHtml(msg);
+        el.className = "model-msg" +
+            (ok === true ? " ok" : ok === false ? " err" : "");
+    }
+
+    /* ══════════════════════════════════════
+       DRAFT
+    ══════════════════════════════════════ */
+    function saveDraft() {
+        sset(SK.DRAFT, id("question").value);
+    }
+
+    function restoreDraft() {
+        var d = sget(SK.DRAFT);
+        if (d) {
+            id("question").value = d;
+        }
+    }
+
+    function updateDraftHint() {
+        var t = id("question").value || "";
+        id("draftHint").innerHTML = t.length === 0
+            ? "Draft: empty"
+            : "Draft: " + t.length + " chars";
+    }
+
+    /* ══════════════════════════════════════
+       LOCALSTORAGE — wrapped in try/catch
+       (Kindle browser throws if storage full)
+    ══════════════════════════════════════ */
+    function sget(k) {
+        try {
+            return window.localStorage.getItem(k);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function sset(k, v) {
+        try {
+            window.localStorage.setItem(k, v);
+        } catch (e) {
+        }
+    }
+
+    function sdel(k) {
+        try {
+            window.localStorage.removeItem(k);
+        } catch (e) {
+        }
+    }
+
+    /* ══════════════════════════════════════
+       UTILITY
+    ══════════════════════════════════════ */
+    function id(s) {
+        return document.getElementById(s);
+    }
+
+    function trim(s) {
+        return String(s).replace(/^\s+|\s+$/g, "");
+    }
+
+    function escHtml(s) {
+        return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+    }
+
+    function arrHas(arr, val) {
+        var i;
+        for (i = 0; i < arr.length; i++) {
+            if (arr[i] === val) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function numShort(n) {
+        if (n >= 1000000) {
+            return Math.round(n / 1000000) + "M";
+        }
+        if (n >= 1000) {
+            return Math.round(n / 1000) + "K";
+        }
+        return String(n);
+    }
+
+    function clearTimer() {
+        if (currentTimer) {
+            clearTimeout(currentTimer);
+            currentTimer = null;
+        }
+    }
+
+    init();
+</script>
+</body>
+</html>
